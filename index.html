@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>FoxVPN</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+:root{
+  --bg:#ffffff;
+  --text:#111;
+  --accent:#ff8a00;
+  --card:#ffffff;
+}
+
+body{
+  margin:0;
+  height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial, sans-serif;
+  transition:.3s;
+}
+
+.app{
+  width:340px;
+  background:var(--card);
+  border-radius:16px;
+  box-shadow:0 10px 30px rgba(0,0,0,.2);
+  padding:14px;
+}
+
+.tabs{
+  display:flex;
+  gap:6px;
+  margin-bottom:8px;
+}
+
+.tabs button{
+  flex:1;
+  padding:6px;
+  border:none;
+  border-radius:8px;
+  background:#eee;
+  cursor:pointer;
+}
+
+.tabs button.active{
+  background:var(--accent);
+  color:#fff;
+}
+
+.section{display:none;}
+.section.active{display:block;}
+
+.fox{
+  font-size:46px;
+  text-align:center;
+  cursor:pointer;
+}
+
+button, select, input{
+  width:100%;
+  padding:10px;
+  margin-top:8px;
+  border-radius:10px;
+  border:none;
+  font-weight:bold;
+}
+
+button{
+  background:var(--accent);
+  color:#fff;
+  cursor:pointer;
+}
+
+input, select{
+  background:#f2f2f2;
+}
+
+.status{
+  margin-top:6px;
+  font-weight:bold;
+}
+
+.ad{
+  background:#111;
+  color:#fff;
+  font-size:12px;
+  padding:6px;
+  border-radius:8px;
+  margin:6px 0;
+  text-align:center;
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+  <div class="ad" id="topAd">🦊 FoxVPN — будь хитрым</div>
+
+  <div class="tabs">
+    <button class="active" onclick="openTab('vpn', this)">VPN</button>
+    <button onclick="openTab('sub', this)">Подписка</button>
+    <button onclick="openTab('set', this)">Настройки</button>
+  </div>
+
+  <!-- VPN -->
+  <div id="vpn" class="section active">
+    <div class="fox" id="fox">🦊</div>
+    <h3 id="title" style="text-align:center">FoxVPN</h3>
+
+    <div id="status" class="status" style="color:red">Отключено</div>
+    <div id="ip">IP: 78.213.22.153</div>
+
+    <button id="vpnBtn">Подключиться</button>
+
+    <div id="countryBlock" style="display:none">
+      <select id="country">
+        <option>Германия</option>
+        <option>Нидерланды</option>
+        <option>США</option>
+        <option>Япония</option>
+      </select>
+    </div>
+
+    <div id="manualIP" style="display:none">
+      <input id="customIP" placeholder="Введите IP вручную">
+    </div>
+  </div>
+
+  <!-- Подписка -->
+  <div id="sub" class="section">
+    <button onclick="buyPlus()">Fox+</button>
+    <button onclick="buyPlusPlus()">Fox+++</button>
+  </div>
+
+  <!-- Настройки -->
+  <div id="set" class="section">
+    <select onchange="setLang(this.value)">
+      <option value="ru">Русский</option>
+      <option value="en">English</option>
+    </select>
+
+    <select onchange="setTheme(this.value)">
+      <option value="white">Белая</option>
+      <option value="dark">Чёрная</option>
+      <option value="orange">Оранжевая</option>
+    </select>
+    <p style="font-size:12px;opacity:.6;margin-top:10px">
+      Секретная тема: нажми 🦊 5 раз
+    </p>
+  </div>
+
+  <div class="ad" id="bottomAd">🔥 Купи Fox+</div>
+</div>
+
+<script>
+// ---------------- элементы ----------------
+let status = document.getElementById("status");
+let vpnBtn = document.getElementById("vpnBtn");
+let topAd = document.getElementById("topAd");
+let bottomAd = document.getElementById("bottomAd");
+let countryBlock = document.getElementById("countryBlock");
+let manualIP = document.getElementById("manualIP");
+let customIP = document.getElementById("customIP");
+let fox = document.getElementById("fox");
+let title = document.getElementById("title");
+let ip = document.getElementById("ip");
+
+let connected=false;
+let lang="ru";
+let clicks=0;
+let sub="free";
+
+// ---------- тексты ----------
+const texts={
+ru:{
+on:"Подключено",
+off:"Отключено",
+connect:"Подключиться",
+disconnect:"Отключиться",
+ads:[
+"🦊 FoxVPN — лучший фейковый VPN",
+"🔥 Fox+ убирает рекламу",
+"😏 Лиса знает твой IP"
+]
+},
+en:{
+on:"Connected",
+off:"Disconnected",
+connect:"Connect",
+disconnect:"Disconnect",
+ads:[
+"🦊 FoxVPN — Fake VPN",
+"🔥 Fox+ no ads",
+"👀 Fox sees you"
+]
+}
+};
+
+// ---------- VPN кнопка ----------
+vpnBtn.onclick=()=>{
+  connected = !connected;
+  status.textContent = connected ? texts[lang].on : texts[lang].off;
+  status.style.color = connected ? "green" : "red";
+  vpnBtn.textContent = connected ? texts[lang].disconnect : texts[lang].connect;
+
+  if(connected){
+    if(sub === "plusplus" && customIP.value.trim() !== ""){
+      ip.textContent = "IP: "+customIP.value;
+    }else{
+      ip.textContent = "IP: "+randIP();
+    }
+  }else{
+    ip.textContent = "IP: 78.213.22.153";
+  }
+};
+
+// ---------- вкладки ----------
+function openTab(id, btn){
+  document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  document.querySelectorAll(".tabs button").forEach(b=>b.classList.remove("active"));
+  btn.classList.add("active");
+}
+
+// ---------- рандом IP ----------
+function randIP(){
+  return Array.from({length:4},()=>Math.floor(Math.random()*255)).join(".");
+}
+
+// ---------- покупки ----------
+function buyPlus(){
+  sub="plus";
+  countryBlock.style.display="block";
+  manualIP.style.display="none";
+  alert("Fox+ активирован");
+}
+
+function buyPlusPlus(){
+  sub="plusplus";
+  countryBlock.style.display="block";
+  manualIP.style.display="block";
+  alert("Fox+++ активирован");
+}
+
+// ---------- язык/тема ----------
+function setLang(l){
+  lang=l;
+  vpnBtn.textContent=connected ? texts[lang].disconnect : texts[lang].connect;
+}
+
+function setTheme(t){
+  if(t==="white") document.documentElement.style.cssText="--bg:#fff;--text:#111;--accent:#ff8a00;--card:#fff";
+  if(t==="dark") document.documentElement.style.cssText="--bg:#111;--text:#fff;--accent:#ff8a00;--card:#1a1a1a";
+  if(t==="orange") document.documentElement.style.cssText="--bg:#ffefe0;--text:#111;--accent:#ff8a00;--card:#fff3e6";
+}
+
+// ---------- секретная тема ----------
+fox.onclick=()=>{
+  clicks++;
+  if(clicks===5){
+    document.documentElement.style.cssText="--bg:#000;--text:#ff8a00;--accent:#ff8a00;--card:#000";
+    title.textContent="FoxVPN NIGHT 🦊";
+  }
+};
+
+// ---------- реклама ----------
+setInterval(()=>{
+  let a = texts[lang].ads;
+  topAd.textContent = a[Math.floor(Math.random()*a.length)];
+  bottomAd.textContent = a[Math.floor(Math.random()*a.length)];
+},3000);
+</script>
+</body>
+</html>
